@@ -1,3 +1,6 @@
+#if defined(__COSMOPOLITAN__) && !defined(_COSMO_SOURCE)
+#define _COSMO_SOURCE
+#endif
 #include "kvikdos.h"
 #include "hv.h"
 #include "mini_whpx.h"
@@ -391,7 +394,12 @@ static const struct hv_ops whpx_ops = {
 };
 
 static void *whpx_sym(void *lib, const char *name) {
+#ifdef __COSMOPOLITAN__
+  void *p = cosmo_dlsym(lib, name);
+  if (p) p = cosmo_dltramp(p);
+#else
   void *p = dlsym(lib, name);
+#endif
   if (!p) fprintf(stderr, "fatal: WinHvPlatform.dll missing export %s\n", name);
   return p;
 }
@@ -403,7 +411,11 @@ struct hv *hv_whpx_create(void) {
   uint32_t cap = 0, written = 0;
   uint64_t prop;
 
+#ifdef __COSMOPOLITAN__
+  lib = cosmo_dlopen("WinHvPlatform.dll", RTLD_NOW);
+#else
   lib = dlopen("WinHvPlatform.dll", RTLD_NOW);
+#endif
   if (!lib) {
     fprintf(stderr, "fatal: cannot load WinHvPlatform.dll (WHPX feature not enabled?)\n");
     return NULL;
